@@ -23,7 +23,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sp_solve = sub.add_parser("solve", help="Run a frequency-domain analysis")
-    sp_solve.add_argument("case", type=Path, help="Path to a Python config file")
+    sp_solve.add_argument("case", type=Path, help="Path to a .toml (or .py) case file")
     sp_solve.add_argument("--output-dir", type=Path, default=None)
     sp_solve.add_argument("--verbose", action="store_true")
     sp_solve.set_defaults(handler=_cmd_solve)
