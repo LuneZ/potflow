@@ -1,0 +1,38 @@
+# Wigley hull — MVP benchmark case
+# Run: potflow solve examples/wigley/case.toml
+
+[caseMeta]
+caseName = "wigley"
+analysisType = "frequency_domain"
+
+[geometry]
+sourceType = "stl"
+
+[[geometry.artifacts]]
+name = "hull"
+path = "A-geo/wet_surface.stl"
+format = "stl"
+
+[geometry.parameters]
+draft = 0.1667
+lcg = 0.0
+vcg = 0.0
+
+[materials.fluid]
+density = 1000.0
+gravity = 9.81
+
+[[materials.bodies]]
+mass = 85.05
+draft = 0.1667
+cog = [0.0, 0.0, 0.0]
+
+[execution]
+frequencyRange = [0.2, 2.0, 20]
+waveHeadings = [0.0, 90.0, 180.0]
+waterDepth = "infinite"
+
+[numericalMethod]
+greensFunction = "infinite_depth"
+panelMethod = "constant"
+irregularFreqRemoval = false

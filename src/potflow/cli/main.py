@@ -54,17 +54,24 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _load_case_file(path: Path):
-    """Load a Python config file that calls build(caseConfig).
+    """Load a case configuration file.
 
-    We expect a Python module with a top-level ``build() -> CaseConfig``
-    function. This is the MVP entry while a dedicated case-file parser is
-    being designed. Users typically write::
+    Supports two formats:
 
-        from potflow.case import CaseConfig, ...
-        def build():
-            return CaseConfig(...)
+    - ``*.toml`` — TOML case file (preferred), parsed via
+      :meth:`~potflow.case.config.CaseConfig.from_toml`.
+    - ``*.py`` — Python script with a top-level ``build() -> CaseConfig``
+      function (legacy, kept for backward compatibility).
     """
+    from ..case.config import CaseConfig
+
+    suffix = path.suffix.lower()
+    if suffix == ".toml":
+        return CaseConfig.from_toml(path)
+
+    # Legacy Python-script path
     import importlib.util
+
     spec = importlib.util.spec_from_file_location("potflow_user_case", path)
     if spec is None or spec.loader is None:
         raise FileNotFoundError(path)
