@@ -195,7 +195,7 @@
 | IT-PPL-04 | 有限水深完整链路 (扩展) |
 | IT-IO-01 | 求解 → HDB 输出 → inspect 命令读取 |
 | IT-IO-02 | 求解 → CSV → pandas 读取并绘图 |
-| IT-ERR-01 | caseDict 阶段门失败的错误链路 |
+| IT-ERR-01 | 案例配置阶段门失败的错误链路 |
 | IT-DRF-01 | 二阶力求解（扩展） |
 
 ### 4.3 系统测试矩阵
@@ -208,7 +208,7 @@
 | ST-US04 | US-04 | 时域耦合（工业版） |
 | ST-US05 | US-05 | 有限水深（扩展） |
 | ST-US06 | US-06 | 短期预报（JONSWAP）（扩展） |
-| ST-US07 | US-07 | VibeFlow 集成：CLI 端到端 |
+| ST-US07 | US-07 | 案例批算：CLI 端到端 |
 | ST-US08 | US-08 | 插件式 Green 函数注入 |
 
 ### 4.4 性能测试矩阵
@@ -246,7 +246,7 @@ tests/benchmarks/02_wigley_hull/
 │   ├── itt_pool_experiments.csv # ITTC 公开实验数据
 │   └── README.md              # 数据来源与采购说明
 ├── potflow_case/
-│   ├── 0-caseDict/caseDict
+│   ├── case.py
 │   ├── A-geo/wet_surface.stl
 │   └── ...
 ├── compare.py
@@ -272,7 +272,7 @@ tests/benchmarks/02_wigley_hull/
 
 ```python
 def test_wigley_vs_nemoh():
-    potflow_result = run_potflow("potflow_case/0-caseDict/caseDict")
+    potflow_result = run_potflow("potflow_case/case.py")
     nemoh_ref = load_nemoh_csv("reference_data/nemoh_rao.csv")
     
     for dof in range(6):

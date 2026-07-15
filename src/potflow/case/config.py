@@ -1,7 +1,7 @@
 """Typed configuration dataclasses for the PotFlow case.
 
-For MVP we use a small, INI/dict-friendly subset of the full VibeFlow
-caseDict schema (see IDD §5). All fields carry defaults that allow a
+For MVP we use a small, INI/dict-friendly subset of the full case
+configuration schema (see IDD §5). All fields carry defaults that allow a
 minimal ``stl + draft + frequency range`` case to be expressed
 succinctly in Python or via a thin JSON/YAML wrapper.
 """

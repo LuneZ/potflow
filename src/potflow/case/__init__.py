@@ -1,9 +1,9 @@
 """Case configuration & pipeline orchestration (L3).
 
 This MVP-clipped module reads a minimal OpenFOAM-style case configuration
-and exposes it as a typed :class:`CaseConfig`. Full caseDict parsing will
-follow the IDD §5 schema in core release; the MVP accepts a small set of
-keywords needed by the frequency-domain solver.
+and exposes it as a typed :class:`CaseConfig`. The MVP accepts a small set of
+keywords needed by the frequency-domain solver; the full schema will be filled
+in iteratively.
 """
 
 from __future__ import annotations

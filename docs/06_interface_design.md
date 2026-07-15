@@ -17,7 +17,7 @@
 2. [CLI 接口规范](#2-cli-接口规范)
 3. [Python 公共 API](#3-python-公共-api)
 4. [模块间内部接口](#4-模块间内部接口)
-5. [caseDict 文件格式规范](#5-casedict-文件格式规范)
+5. [案例配置文件格式规范](#5-案例配置文件格式规范)
 6. [HDB HDF5 文件格式规范](#6-hdb-hdf5-文件格式规范)
 7. [CSV 文件格式规范](#7-csv-文件格式规范)
 8. [VTK 文件格式规范](#8-vtk-文件格式规范)
@@ -34,7 +34,7 @@
 - 人机接口：CLI 命令、参数、退出码
 - 编程接口：Python API 函数签名
 - 模块间接口：内部函数签名（受 SAD 分层约束）
-- 文件格式：caseDict、HDB、CSV、VTK 等
+- 文件格式：案例配置、HDB、CSV、VTK 等
 
 **稳定性原则**：所有 §2 §3 §5-§9 列出的接口在主版本（v1.x）内保持向后兼容；§4 内部接口可演进。
 
@@ -60,7 +60,7 @@ potflow <subcommand> [options]
 | `diffraction` | 仅绕射求解 | MVP |
 | `rao` | 从已有 HDB 计算 RAO | MVP |
 | `postprocess` | 从 HDB 生成图表/VTK | MVP |
-| `validate` | 校验 caseDict | MVP |
+| `validate` | 校验案例配置 | MVP |
 | `inspect` | 查看 HDB 内容 | MVP |
 | `greens-check` | Green 函数优工具（对标 NEMOH） | MVP |
 | `convert` | 格式转换 | 核心 |
@@ -71,7 +71,7 @@ potflow <subcommand> [options]
 ### 2.3 `potflow solve` 详细语法
 
 ```
-potflow solve <caseDict_path>
+potflow solve <case_path>
     [--output-dir <DIR>]
     [--verbose | -v]
     [--quiet | -q]
@@ -89,7 +89,7 @@ potflow solve <caseDict_path>
 
 | 参数 | 类型 | 默认 | 说明 |
 |------|------|------|------|
-| `caseDict_path` | path | 必填 | VibeFlow 案例定义文件路径 |
+| `case_path` | path | 必填 | 案例定义文件路径 |
 | `--output-dir` | path | `C-run/<case_name>/` | 输出根目录 |
 | `--verbose` | flag | off | 详细日志 |
 | `--quiet` | flag | off | 仅错误 |
@@ -99,7 +99,7 @@ potflow solve <caseDict_path>
 | `--dry-run` | flag | off | 仅校验不执行 |
 | `--continue-on-error` | flag | off | 某频点失败继续 |
 | `--plugin-greens` | path | — | 自定义 Green 函数模块 |
-| `--override` | kv... | — | 临时覆盖 caseDict 字段（高级用） |
+| `--override` | kv... | — | 临时覆盖案例配置字段（高级用） |
 
 **退出码**：见 §10
 
@@ -114,7 +114,7 @@ potflow solve <caseDict_path>
 ### 2.4 `potflow validate` 详细语法
 
 ```
-potflow validate <caseDict_path>
+potflow validate <case_path>
     [--stage <intent|geometry|mesh|run|post>]
     [--strict]
 ```
@@ -330,11 +330,11 @@ def register_error_entry(error: ErrorEntry)
 
 ---
 
-## 5. caseDict 文件格式规范
+## 5. 案例配置文件格式规范
 
 ### 5.1 语法
 
-采用 **OpenFOAM dictionary 风格**语法（C++ 流格式 + 注释），保留与 VibeFlow 规范兼容。
+采用 **OpenFOAM dictionary 风格**语法（C++ 流格式 + 注释），便于与工程工具链兼容。
 
 ```
 // 行注释
@@ -352,7 +352,7 @@ section
 }
 ```
 
-### 5.2 caseDict 顶层 Schema
+### 5.2 案例配置顶层 Schema
 
 ```
 caseMeta
@@ -392,7 +392,7 @@ geometry
         lcg      0.0;          // m
         vcg      2.0;          // m
     }
-    entities (...);    // 可选，按 VibeFlow 规范
+    entities (...);    // 可选，扩展实体
 }
 
 materials
@@ -474,7 +474,7 @@ errors
 
 ### 5.4 阶段门状态文件
 
-PotFlow 在每个阶段完成后写入状态标记到 `0-caseDict/.pipeline_state.json`：
+PotFlow 在每个阶段完成后写入状态标记到 `.pipeline_state.json`：
 
 ```json
 {
@@ -507,7 +507,7 @@ PotFlow 在每个阶段完成后写入状态标记到 `0-caseDict/.pipeline_stat
 │   ├── case_name            str
 │   ├── created_at           str  (ISO 8601 时间)
 │   ├── solver_version       str  (potflow.__version__)
-│   ├── input_hash           str  (caseDict + mesh 的 SHA256)
+│   ├── input_hash           str  (案例配置 + mesh 的 SHA256)
 │   └── analysis_type        str  ("frequency_domain")
 │
 ├── mesh/
@@ -693,11 +693,11 @@ NEMOH 的输入文件为：
 - `mesh/Mesh.dat`: 面板网格
 - `mesh/MeshFront.dat`: 自由面前沿点
 
-#### 9.2.1 `potflow convert nemoh-to-casedict <nemoh_dir>`
+#### 9.2.1 `potflow convert nemoh-to-case <nemoh_dir>`
 
-解析 NEMOH 输入，转换为 PotFlow caseDict。
+解析 NEMOH 输入，转换为 PotFlow 案例配置。
 
-#### 9.2.2 `potflow convert casedict-to-nemoh <caseDict>`
+#### 9.2.2 `potflow convert case-to-nemoh <case_path>`
 
 反向转换，生成 NEMOH 输入，便于在同一案例上用 NEMOH 复算结果。
 
@@ -709,7 +709,7 @@ NEMOH 的输入文件为：
 
 | 类 | ID 前缀 | 含义 | 用户行动 |
 |----|---------|------|---------|
-| `CaseConfigError` | E-CFG-xxx | caseDict 错误 | 修复 caseDict |
+| `CaseConfigError` | E-CFG-xxx | 案例配置错误 | 修复案例配置 |
 | `GeometryError` | E-GEO-xxx | 几何/网格错误 | 检查 STL/OBJ |
 | `MeshError` | E-MES-xxx | 面板质量错误 | 修改 mesh |
 | `GreensFunctionError` | E-GRN-xxx | Green 函数数值错误 | 报任务，联系开发 |
@@ -735,7 +735,7 @@ NEMOH 的输入文件为：
 | 退出码 | 含义 |
 |--------|------|
 | 0 | 成功 |
-| 1 | caseDict 校验失败 |
+| 1 | 案例配置校验失败 |
 | 2 | 几何/网格错误 |
 | 3 | Green 函数数值错误 |
 | 4 | 求解失败（含矩阵奇异） |
@@ -743,7 +743,7 @@ NEMOH 的输入文件为：
 | 6 | I/O 错误 |
 | 16 | 未捕获内部错误（应记为 Bug） |
 
-### 10.4 错误登记 (写入 caseDict.errors.entries)
+### 10.4 错误登记 (写入 errors.entries)
 
 ```python
 @dataclass
@@ -755,7 +755,7 @@ class ErrorEntry:
     status: Literal["open", "resolved"]
     blocking: bool
     detected_by: str           # "potflow.solver"
-    command: str               # "potflow solve caseDict"
+    command: str               # "potflow solve case.py"
     log_file: Path
     message: str
     suspected_cause: str
@@ -789,7 +789,7 @@ v1.0.0 → v1.0.1(Patch) → v1.1.0(Minor) → v2.0.0(Major)
 
 ### 11.2 文件版本
 
-#### caseDict
+#### 案例配置文件
 
 - 预留 `caseMeta.schemaVersion = "1.0"`（可选）
 - 未知字段**忽略**而非报错

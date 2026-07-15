@@ -57,7 +57,7 @@ def _load_case_file(path: Path):
     """Load a Python config file that calls build(caseConfig).
 
     We expect a Python module with a top-level ``build() -> CaseConfig``
-    function. This is the MVP entry while a real caseDict parser is
+    function. This is the MVP entry while a dedicated case-file parser is
     being designed. Users typically write::
 
         from potflow.case import CaseConfig, ...

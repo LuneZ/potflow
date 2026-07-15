@@ -55,12 +55,12 @@
 | 原则 | 说明 | 意图 |
 |------|------|------|
 | **分层隔离** | L0-L4 自底向上依赖，禁止反向 | 保护核心算法不受外界变化影响 |
-| **单一数据源** | caseDict 是唯一输入来源 | 避免参数被多源修改 |
+| **单一数据源** | 案例配置是唯一输入来源 | 避免参数被多源修改 |
 | **接口隔离** | 模块间通过显式数据类通信，不共享状态 | 便于替换与测试 |
 | **可插拔替换** | Green 函数、求解器、波谱等支持运行时注入 | 支持研究与扩展 |
 | **工程优于炫技** | 选稳定成熟的方案，而非最新的 | 可维护、易上手 |
 | **对标国际一致** | 与 NEMOH/WAMIT 输入输出兼容 | 降低用户迁移成本 |
-| **算不是配置** | 算法默认值由 caseDict 决定，避免硬编码 | 工程可复现 |
+| **算不是配置** | 算法默认值由案例配置决定，避免硬编码 | 工程可复现 |
 
 ### 2.2 设计哲学
 
@@ -70,15 +70,15 @@
 传统思路:
     用户学软件 → 配置软件 → 软件吐结果
 PotFlow 思路:
-    用户写 caseDict (描述物理/工程问题)
-        → PotFlow 解释 caseDict
+    用户写案例配置 (描述物理/工程问题)
+        → PotFlow 解释案例配置
         → 生成求解器配置并执行
-        → 结果回归 caseDict
+        → 结果回归案例
 ```
 
 这意味着：
-- 同一个 caseDict 可被其他求解器（NEMOH/WAMIT）消费
-- caseDict 中的物理描述与具体求解器解耦
+- 同一个案例配置可被其他求解器（NEMOH/WAMIT）消费
+- 案例配置中的物理描述与具体求解器解耦
 - 用户不需要学"PotFlow 语法"，只需描述工程问题
 
 ### 2.3 编码与构建原则
@@ -107,7 +107,7 @@ potflow/
 │
 ├── L3 Case 层 (案例流程编排)
 │   ├── potflow.case.config       # CaseConfig dataclass
-│   ├── potflow.case.validator     # caseDict 校验
+│   ├── potflow.case.validator     # 案例配置校验
 │   ├── potflow.case.stage_gate    # 阶段门
 │   └── potflow.case.pipeline      # 端到端流程编排
 │
@@ -171,7 +171,7 @@ potflow/
        ▼
 ┌─────────────────────────────────────────────┐
 │  Error Handler                               │
-│  - 写入 0-caseDict/errors.entries           │
+│  - 写入 errors.entries                       │
 │  - 打印用户友好消息                          │
 │  - 退出码非零                                │
 └─────────────────────────────────────────────┘
@@ -240,7 +240,7 @@ solver_demo/
 开发者本地机
 ├── 环仓 conda/venv -> Python 3.10
 ├── 安装: pip install -e .
-└── 运行: potflow solve 0-caseDict/caseDict
+└── 运行: potflow solve case.py
 
 CI 服务器
 ├── GitHub Actions matrix: Python 3.10/3.11/3.12 × Ubuntu/Windows
@@ -264,7 +264,7 @@ CI 服务器
 | US-04 时域耦合 | M18 (工业版) |
 | US-05 有限水深 | M4 (finite depth) |
 | US-06 短期预报 | M12 (waves/spectrum) + M13 |
-| US-07 VibeFlow 集成 | M1 (case) + CLI |
+| US-07 参数化批算 | M1 (case) + CLI |
 | US-08 算法替换实验 | M4 (插件接口) |
 
 ---
@@ -312,7 +312,7 @@ CI 服务器
 | 职责 | CLI | Case | Physics | Core | Utils |
 |------|-----|------|---------|------|-------|
 | 解析命令 | R | I | — | — | — |
-| 校验 caseDict | I | R | I | — | — |
+| 校验案例配置 | I | R | I | — | — |
 | 阶段门检查 | I | R | I | — | — |
 | 几何读取 | — | I | — | — | R |
 | 面板质量 | — | I | — | — | R |
@@ -366,7 +366,7 @@ class FrequencyDomainResult:
 ### 5.1 数据流图
 
 ```
-[STL/STEP]      [caseDict]
+[STL/STEP]      [案例配置]
     │              │
     ▼              ▼
  [geom.reader]  [case.parser]
@@ -394,7 +394,7 @@ class FrequencyDomainResult:
            └──> [io.plot]   -> rao.png
            │
            ▼
-       [caseDict.errors] (optional, only on failure)
+       [case.errors] (optional, only on failure)
 ```
 
 ### 5.2 控制流（时序）
@@ -448,7 +448,7 @@ CLI          Pipeline         Greens      Influence    Solver      Post
 **状态**：已接受
 **决策**：不引入 Spring/Django 式重型框架，纯分层 + dataclass + ABC 抽象。每个模块独立可测。
 
-### ADR-03: caseDict 是唯一参数输入源
+### ADR-03: 案例配置是唯一参数输入源
 
 **状态**：已接受
 **决策**：禁止任何模块从环境变量、硬编码默认、配置文件之外读取业务参数。仅运行时调试参数可 CLI 覆盖。
@@ -493,10 +493,10 @@ greens = GreenFunctionRegistry.from_case(case_config)
 **状态**：已接受
 **依据**：势流 BEM 的对错很隐蔽（错误也许能跑出结果但数值不对），只有数值对标测试能发现。
 
-### ADR-10: 错误登记统一写入 caseDict.errors.entries
+### ADR-10: 错误登记统一写入 errors.entries
 
 **状态**：已接受
-**依据**：便于与 VibeFlow 集成；生产案例中错误可追溯。
+**依据**：便于工具链集成与追溯；生产案例中错误可追溯。
 
 ---
 

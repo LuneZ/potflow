@@ -25,7 +25,7 @@ class PotflowError(Exception):
 
 
 class CaseConfigError(PotflowError):
-    """caseDict file is missing fields, has invalid values, or fails stage-gate."""
+    """Case configuration is missing fields, has invalid values, or fails stage-gate."""
 
     code = "E-CFG-001"
 

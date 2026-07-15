@@ -69,7 +69,7 @@ URD 描述"用户需要什么"，SRS 描述"软件如何提供"。每个 SRS 需
                          ▼
             ┌────────────────────────────┐
             │      用户 (CLI)            │
-            │      交互通过 caseDict    │
+            │      交互通过案例配置文件  │
             └────────────┬───────────────┘
                          │
    ┌─────────────────────┴───────────────────────┐
@@ -82,8 +82,8 @@ URD 描述"用户需要什么"，SRS 描述"软件如何提供"。每个 SRS 需
                 │
                 ▼
    ┌────────────────────────────┐    ┌────────────────────┐
-   │ HDF5 / VTK / CSV / PNG     │    │ VibeFlow caseDict  │
-   │ 输出                       │    │ 状态文件           │
+│ HDF5 / VTK / CSV / PNG     │    │ 案例状态文件       │
+    │ 输出                       │    │                    │
    └────────────────────────────┘    └────────────────────┘
                 │
                 ▼
@@ -99,7 +99,7 @@ URD 描述"用户需要什么"，SRS 描述"软件如何提供"。每个 SRS 需
 ┌────────────────────────────────────────────┐
 │  L4: CLI / Python API                     │  ← 用户入口
 ├────────────────────────────────────────────┤
-│  L3: Case Manager (caseDict 解析/校验)    │  ← 案例驱动
+│  L3: Case Manager (案例配置解析/校验)    │  ← 案例驱动
 ├────────────────────────────────────────────┤
 │  L2: Physics Modules                       │  ← 业务逻辑
 │  (radiation/diffraction/RAO/...)           │
@@ -114,7 +114,7 @@ URD 描述"用户需要什么"，SRS 描述"软件如何提供"。每个 SRS 需
 ### 2.3 软件行为总览
 
 ```
-1. parse(caseDict) → CaseConfig
+1. parse(case) → CaseConfig
 2. geometry = load_geometry(CaseConfig)
 3. panels  = panelize(geometry)
 4. mesh_quality_check(panels)
@@ -141,7 +141,7 @@ URD 描述"用户需要什么"，SRS 描述"软件如何提供"。每个 SRS 需
 | 模块 ID | 名称 | 层 | 职责 |
 |---------|------|----|------|
 | M0 | potflow.cli | L4 | 命令行入口与参数解析 |
-| M1 | potflow.case | L3 | caseDict 读取、校验、阶段门控制 |
+| M1 | potflow.case | L3 | 案例配置读取、校验、阶段门控制 |
 | M2 | potflow.geometry | L0 | 几何文件读取、湿表面提取 |
 | M3 | potflow.panel   | L0 | 面板生成与质量检查 |
 | M4 | potflow.greens  | L1 | 自由面 Green 函数评估 |
@@ -165,7 +165,7 @@ URD 描述"用户需要什么"，SRS 描述"软件如何提供"。每个 SRS 需
 
 #### SR-CSE-01 (对应 FR-CSE-01)
 
-**输入**：`caseDict` 路径（OpenFOAM dictionary 语法）
+**输入**：案例配置文件路径（Python 脚本，OpenFOAM dictionary 风格）
 **输出**：`CaseConfig` (Python dataclass)
 
 **校验规则**：
@@ -176,7 +176,7 @@ URD 描述"用户需要什么"，SRS 描述"软件如何提供"。每个 SRS 需
   - `materials.fluid.density`, `materials.fluid.gravity`
   - `numericalMethod.greensFunction` ∈ {"infinite_depth", "finite_depth"}
   - `execution.frequencyRange`, `execution.waveHeadings`, `execution.waterDepth`
-- 校验失败时抛出 `CaseValidationError`，附带 caseDict 字段路径
+- 校验失败时抛出 `CaseValidationError`，附带案例配置字段路径
 - 物面法向自动检查（如不一致尝试自动翻转，仍失败则报错）
 
 #### SR-CSE-02 (阶段门)
@@ -398,7 +398,7 @@ $$T_{ii} = -\frac{\rho}{4g} \int_{S} |\nabla \phi^{(1)}|^2 n \, dS - \frac{1}{4}
 
 ### 4.1 输入数据
 
-#### 4.1.1 caseDict 结构（关键字段）
+#### 4.1.1 案例配置结构（关键字段）
 
 ```
 caseMeta
@@ -510,7 +510,7 @@ root
 │   ├── caseName            str
 │   ├── createdAt           timestamp
 │   ├── solverVersion       str
-│   ├── inputHash           str  # caseDict + mesh sha256
+│   ├── inputHash           str  # 案例配置 + mesh sha256
 │
 ├── /mesh
 │   ├── panel_centers       (N, 3) float64
@@ -566,18 +566,18 @@ root
 
 ```bash
 # 频域求解主流程
-potflow solve <caseDict_path> [--output-dir OUTPUT_DIR] [--verbose]
+potflow solve <case_path> [--output-dir OUTPUT_DIR] [--verbose]
 
 # 单步级命令（高级用户）
-potflow panelize <caseDict_path>
+potflow panelize <case_path>
 potflow greens-check [NEMOH_REF_PATH]
-potflow radiation <caseDict_path>
-potflow diffraction <caseDict_path>
-potflow rao <caseDict_path>
-potflow postprocess <caseDict_path>
+potflow radiation <case_path>
+potflow diffraction <case_path>
+potflow rao <case_path>
+potflow postprocess <case_path>
 
 # 工具命令
-potflow validate <caseDict_path>
+potflow validate <case_path>
 potflow convert <input.stl> <output.obj>
 potflow inspect <hdb.h5>
 
@@ -588,7 +588,7 @@ potflow --help
 
 返回值约定：
 - 0：成功
-- 1：caseDict 校验失败
+- 1：案例配置校验失败
 - 2：几何/网格错误
 - 3：求解失败
 - 4：后处理失败
@@ -600,9 +600,9 @@ potflow --help
 import potflow as pf
 
 # 加载案例
-case = pf.Case.from_dict("0-caseDict/caseDict")
+case = pf.Case.from_file("case.py")
 
-# 验证 caseDict
+# 验证案例配置
 case.validate()
 
 # 生成面板
@@ -648,11 +648,11 @@ def write_hdb(path, hdb_data): ...
 def read_hdb(path) -> HydrodynamicDatabase: ...
 ```
 
-### 5.4 与 VibeFlow caseDict 集成
+### 5.4 案例配置驱动约束
 
-- 所有用户参数从 caseDict 读取，禁用 hard-coded 默认值（除暴露为可选字段）
+- 所有用户参数从案例配置读取，禁用 hard-coded 默认值（除暴露为可选字段）
 - 阶段门：执行前自动调用 `case.validate_stage(stage='run')`
-- 错误写入 `0-caseDict/errors.entries`
+- 错误写入 `errors.entries`
 - 结果归档到 `C-run/<case>/` 与 `D-post/<case>/`
 
 ---
@@ -765,7 +765,7 @@ def solve_frequency_domain(case, mesh):
 
 | 类别 | 典型原因 | 处理策略 |
 |------|---------|----------|
-| `CaseConfigError` | caseDict 缺字段/取值非法 | 立即终止，定位字段路径 |
+| `CaseConfigError` | 案例配置缺字段/取值非法 | 立即终止，定位字段路径 |
 | `GeometryError` | STL 损坏、法向反向、自相交 | 终止，建议运行 validate |
 | `MeshError` | 面板数太少、长宽比过大 | 警告，允许强制运行 |
 | `SolverDivergenceError` | 矩阵奇异 | 输出条件数，建议使用 lid |
@@ -775,7 +775,7 @@ def solve_frequency_domain(case, mesh):
 
 ### 8.2 错误登记
 
-每个错误写入 `0-caseDict/errors.entries.error_NNNN`：
+每个错误写入 `errors.entries.error_NNNN`：
 
 ```
 error_0001
@@ -787,11 +787,11 @@ error_0001
     status              "open";
     blocking            true;
     detectedBy          "potflow.solver";
-    command             "potflow solve caseDict";
+    command             "potflow solve case.py";
     logFile             "C-run/<case>/solver.log";
     message             "Linear system matrix is singular at omega=1.234 rad/s";
     suspectedCause      "Irregular frequency or panel degeneracy";
-    relatedCaseDictPaths ("execution.frequencyRange");
+    relatedCaseFields     ("execution.frequencyRange");
     relatedArtifacts    ("B-mesh/panels.stl");
     fixOptions          ("启用 irregularFreqRemoval", "加密附近频率");
     selectedFix         "";
@@ -852,7 +852,7 @@ tests/benchmarks/
 
 每个基准案例包含：
 - `reference_data/` — 实验或 NEMOH 结果
-- `potflow_case/` — 我们的 caseDict
+- `potflow_case/` — 我们的案例配置
 - `compare.py` — 自动对比脚本
 
 ---

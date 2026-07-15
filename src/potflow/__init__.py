@@ -6,7 +6,7 @@ solver based on potential-flow theory. It provides:
 - Radiation / diffraction / hydrostatic restoring force calculations
 - 6-DOF Response Amplitude Operators (RAO)
 - Hydrodynamic Database (HDB) input/output (HDF5)
-- VibeFlow ``caseDict`` integration
+- Case configuration & pipeline orchestration
 
 Public sub-packages
 -------------------

@@ -136,7 +136,7 @@ class NumericalMethod:
 
 ```python
 def Case.from_file(path: Path) -> CaseConfig:
-    """从 caseDict 文件加载并构造 CaseConfig
+    """从案例配置文件加载并构造 CaseConfig
 
     Raises:
         CaseConfigError: 文件格式错误或字段缺失
@@ -968,7 +968,7 @@ class InternalError(PotflowError): ...
 | 退出码 | 含义 |
 |--------|------|
 | 0 | 成功 |
-| 1 | caseDict 校验失败 |
+| 1 | 案例配置校验失败 |
 | 2 | 几何/网格错误 |
 | 3 | Green 函数错误 |
 | 4 | 求解失败 |
@@ -1122,7 +1122,7 @@ tests/
 │   └── test_pipeline_symmetric.py
 ├── system/
 │   ├── test_cli_solve.py
-│   └── test_vibeflow_integration.py
+│   └── test_cli_batch.py
 └── benchmarks/
     ├── submerged_sphere/
     ├── wigley/
