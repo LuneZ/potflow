@@ -334,127 +334,80 @@ def register_error_entry(error: ErrorEntry)
 
 ### 5.1 语法
 
-采用 **OpenFOAM dictionary 风格**语法（C++ 流格式 + 注释），便于与工程工具链兼容。
+采用 **TOML** 格式（`.toml` 文件），支持行注释（`#`）、节嵌套、数组与多行值。
 
-```
-// 行注释
-/* 块注释 */
+```toml
+# 行注释
 
-section
-{
-    key     value;
-    key2    "string_with_spaces";
-    key3    ( 1.0 2.0 3.0 );  // 列表
-    nestedSection
-    {
-        nestedKey value;
-    }
-}
+[section]
+key = "value"
+key_float = 1.0
+key_array = [1.0, 2.0, 3.0]
+
+[section.nested]
+nested_key = "value"
+
+[[section.array_of_tables]]
+item_key = "item one"
+
+[[section.array_of_tables]]
+item_key = "item two"
 ```
 
 ### 5.2 案例配置顶层 Schema
 
-```
-caseMeta
-{
-    caseName          "<name>";            // 必填
-    dimensions        3;                  // 必填，固定 3
-    units             SI;                 // 必填，目前仅 SI
-    analysisType      "frequency_domain"; // 必填，枚举: frequency_domain | time_domain
-}
+```toml
+[caseMeta]
+caseName = "<name>"            # 必填
+dimensions = 3                 # 必填，固定 3
+units = "SI"                   # 必填，目前仅 SI
+analysisType = "frequency_domain"  # 枚举: frequency_domain | time_domain
 
-physicalProblem
-{
-    problemClass      "potential_flow";   // 必填
-    timeBehavior      "frequency_domain"; // 必填
-}
+[physicalProblem]
+problemClass = "potential_flow"    # 必填
+timeBehavior = "frequency_domain"  # 必填
 
-geometry
-{
-    sourceType        "stl";              // 枚举: stl | obj | step
-    coordinateSystem
-    {
-        origin    (0 0 0);
-        axes      "right_handed";          // 仅支持右手系
-    }
-    artifacts
-    (
-        {
-            name    "hull";
-            path    "A-geo/wet_surface.stl";   // 必填，相对路径
-            format  "stl";
-            bodyId  0;                          // 默认 0
-        }
-    );
-    parameters
-    {
-        draft    4.0;          // m, 必填
-        lcg      0.0;          // m
-        vcg      2.0;          // m
-    }
-    entities (...);    // 可选，扩展实体
-}
+[geometry]
+sourceType = "stl"                  # 枚举: stl | obj | step
 
-materials
-{
-    fluid
-    {
-        density   1025.0;     // kg/m^3, 必填, > 0
-        gravity    9.81;     // m/s^2,  必填, > 0
-    }
-    bodies
-    (
-        {
-            bodyId        0;
-            mass          1.2e7;
-            cog          (0 0 2.0);
-            inertia      (1e8 0 0  0 1e9 0  0 0 1e9);  // 6×6 上三角
-            draft         4.0;
-        }
-    );
-}
+[[geometry.artifacts]]
+name = "hull"
+path = "A-geo/wet_surface.stl"     # 必填，相对路径
+format = "stl"
+bodyId = 0                          # 默认 0
 
-boundariesLoadsInitials
-{
-    boundarySets(...);
-}
+[geometry.parameters]
+draft = 4.0                         # m, 必填
+lcg = 0.0
+vcg = 2.0
 
-numericalMethod
-{
-    formulation             "BEM_frequency_domain";  // 枚举
-    greensFunction          "infinite_depth";        // 枚举: infinite_depth | finite_depth
-    panelMethod             "constant";               // 枚举: constant | higher_order
-    irregularFreqRemoval    true;
-    lidRatio                0.2;
-    farFieldThreshold       5.0;
-    quadratureOrder         12;                       // 自适应积分参考阶
-    tolerance               1e-8;
-}
+[materials.fluid]
+density = 1025.0                    # kg/m^3, 必填, > 0
+gravity = 9.81                      # m/s^2,  必填, > 0
 
-execution
-{
-    frequencyRange          (0.2 2.0 20);   // (min, max, count)，全为正
-    waveHeadings            (0 45 90 135 180);  // 度
-    waterDepth              "infinite";     // 或正实数 (m)
-    outputDir               "C-run/<case_name>";
-    continueOnError         false;
-}
+[[materials.bodies]]
+bodyId = 0
+mass = 1.2e7
+cog = [0.0, 0.0, 2.0]
+inertiaMatrix = [1e8, 0, 0, 0, 1e9, 0, 0, 0, 1e9]  # 6×6 上三角展平
+draft = 4.0
 
-postProcessing
-{
-    objectives        ("rao" "added_mass" "excitation");
-    exportFormats     ("hdb" "csv" "png" "vtk");  // 子集
-    freeSurfaceGrid
-    {
-        xRange    (-50 50 50);
-        yRange    (-50 50 50);
-    }
-}
+[numericalMethod]
+formulation = "BEM_frequency_domain"   # 枚举
+greensFunction = "infinite_depth"      # 枚举: infinite_depth | finite_depth
+panelMethod = "constant"               # 枚举: constant | higher_order
+irregularFreqRemoval = true
+lidRatio = 0.2
+farFieldThreshold = 5.0
+quadratureOrder = 12
+tolerance = 1e-8
 
-errors
-{
-    entries (...);
-}
+[execution]
+frequencyRange = [0.2, 2.0, 20]        # [min, max, count]，全为正
+waveHeadings = [0, 45, 90, 135, 180]   # 度
+waterDepth = "infinite"                # 或正实数 (m)
+outputDir = "C-run/<case_name>"
+continueOnError = false
 ```
 
 ### 5.3 校验规则（关键字段）
@@ -759,7 +712,7 @@ class ErrorEntry:
     log_file: Path
     message: str
     suspected_cause: str
-    related_case_dict_paths: tuple[str, ...]
+    related_case_fields: tuple[str, ...]
     related_artifacts: tuple[Path, ...]
     fix_options: tuple[str, ...]
     selected_fix: str = ""

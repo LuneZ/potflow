@@ -1,6 +1,6 @@
 """Case configuration & pipeline orchestration (L3).
 
-This MVP-clipped module reads a minimal OpenFOAM-style case configuration
+This MVP-clipped module reads a TOML case configuration file
 and exposes it as a typed :class:`CaseConfig`. The MVP accepts a small set of
 keywords needed by the frequency-domain solver; the full schema will be filled
 in iteratively.

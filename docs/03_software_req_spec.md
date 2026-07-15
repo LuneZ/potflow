@@ -165,7 +165,7 @@ URD 描述"用户需要什么"，SRS 描述"软件如何提供"。每个 SRS 需
 
 #### SR-CSE-01 (对应 FR-CSE-01)
 
-**输入**：案例配置文件路径（Python 脚本，OpenFOAM dictionary 风格）
+**输入**：案例配置文件路径（TOML 格式）
 **输出**：`CaseConfig` (Python dataclass)
 
 **校验规则**：
