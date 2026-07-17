@@ -103,13 +103,8 @@ def added_mass_damping(
     for mode in range(1, 7):
         u_normal[:, mode - 1] = rigid_body_velocity(mesh, cog, mode)
 
-    # Weighted sum over panels
     w = mesh.areas[:, None]
-    # integral[phi_j * (n u_i)] per panel = sum_n φ_j * (n·u_i) * area
-    # set integrand[i,j] = sum_n φ_j[n] * u_normal[i,n] * area[n]
-    integrand = (phi_radiation * u_normal) * w  # contribution per panel
-    integrated = integrand.T @ np.ones((N, 1))  # sum over panels -> collapse 0
-    # That gives sum_n u_normal[i,n] * phi_radiation[n,j] * w[n]
+    # integrated_matrix[i, j] = Σ_n φ_j[n] * (n·u_i)[n] * area[n]
     integrated_matrix = u_normal.T @ (phi_radiation * w)  # (6, 6)
     coeff = -rho * integrated_matrix
     A = np.real(coeff)

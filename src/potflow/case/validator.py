@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
 from .config import CaseConfig
@@ -35,6 +36,10 @@ def validate(case: CaseConfig) -> list[ValidationIssue]:
         if art.format not in ("stl", "obj", "step"):
             issues.append(
                 ValidationIssue(f"geometry.artifacts[{i}].format", f"unsupported format {art.format!r}")
+            )
+        if not Path(art.path).is_file():
+            issues.append(
+                ValidationIssue(f"geometry.artifacts[{i}].path", f"file not found: {art.path}")
             )
 
     if case.geometry.parameters.draft <= 0:
