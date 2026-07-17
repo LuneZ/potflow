@@ -157,15 +157,16 @@ def _parse_binary_stl(raw: bytes, source: str) -> RawGeometry:
         ]
     )
     arr = np.frombuffer(body, dtype=dt, count=n_tris)
-    verts_raw = arr["verts"].astype(np.float64).reshape(-1, 3)
+    # arr["verts"] shape (n_tris, 3, 3) — 3 vertices, each (x,y,z)
+    verts_raw = arr["verts"].astype(np.float64)
     # Deduplicate vertices within 1e-12 tolerance to build connectivity.
     index_map: dict[tuple[int, int, int], int] = {}
     verts: list[list[float]] = []
     faces: list[list[int]] = []
     scale = 1.0e12
-    for row in verts_raw:
+    for tri in verts_raw:
         cur: list[int] = []
-        for v in row:
+        for v in tri:
             key = (int(round(v[0] * scale)), int(round(v[1] * scale)), int(round(v[2] * scale)))
             idx = index_map.get(key)
             if idx is None:

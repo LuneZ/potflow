@@ -14,7 +14,7 @@ import pytest
 import potflow
 from potflow.core.greens import GreenParams, InfiniteDepthGreensFunction
 from potflow.mesh.generator import Mesh, panelize
-from potflow.geom.reader import RawGeometry
+from potflow.geom.reader import RawGeometry, read_stl
 from potflow.physics.rao import solve_motion
 
 
@@ -84,6 +84,64 @@ def test_rao_solver_runs():
     zeta = solve_motion(M, A, B, C, F, omega=1.0)
     assert zeta.shape == (6,)
     assert np.isfinite(zeta).all()
+
+
+def test_sphere_binary_stl_read():
+    """Read sphere.stl (binary STL) and verify basic mesh properties."""
+    from pathlib import Path
+
+    stl_path = Path(__file__).resolve().parent.parent.parent / "resources" / "sphere.stl"
+    geo = read_stl(str(stl_path))
+    assert geo.n_faces == 3968
+    assert geo.n_vertices > 0
+    assert geo.vertices.shape == (geo.n_vertices, 3)
+    assert geo.faces.shape == (geo.n_faces, 3)
+    assert np.isfinite(geo.vertices).all()
+    assert (geo.faces >= 0).all()
+    assert (geo.faces < geo.n_vertices).all()
+
+
+def test_sphere_wet_surface_and_panelize():
+    """Sphere: wet-surface extraction + panelize + mesh quality."""
+    from pathlib import Path
+    from potflow.geom.wetsurface import extract_wet_surface
+    from potflow.mesh.quality import check_mesh
+
+    stl_path = Path(__file__).resolve().parent.parent.parent / "resources" / "sphere.stl"
+    raw = read_stl(str(stl_path))
+    # Sphere centered at origin, radius 10 → waterline z=0 keeps ~half
+    wet = extract_wet_surface(raw, draft=10.0)
+    assert 1500 < wet.n_faces < 2500, f"unexpected wet face count: {wet.n_faces}"
+
+    mesh = panelize(wet, body_cog=(0.0, 0.0, -5.0))
+    assert mesh.n_panels == wet.n_faces
+    assert (mesh.normals[:, 2] <= 0).all(), "normals for lower hemisphere should point down"
+    assert (mesh.areas > 0).all()
+
+    report = check_mesh(mesh)
+    assert "empty mesh" not in report.warnings
+
+
+def test_sphere_geometry_properties():
+    """Verify sphere mesh geometry: radius, centroid, symmetry."""
+    from pathlib import Path
+    from potflow.geom.wetsurface import extract_wet_surface
+
+    stl_path = Path(__file__).resolve().parent.parent.parent / "resources" / "sphere.stl"
+    raw = read_stl(str(stl_path))
+
+    # Full sphere: radius ~10, centered at origin
+    all_verts = raw.vertices[raw.faces].reshape(-1, 3)
+    radii = np.linalg.norm(all_verts, axis=1)
+    assert 9.9 < radii.min() < 10.1, f"radius min={radii.min()}"
+    assert 9.9 < radii.max() < 10.1, f"radius max={radii.max()}"
+    assert abs(all_verts.mean(axis=0)).max() < 0.01, "center should be near origin"
+
+    # Wet surface (hemisphere): normals on lower half point down
+    wet = extract_wet_surface(raw, draft=10.0)
+    # Verify all wet vertices are at z <= 0 (within waterline tolerance)
+    wet_verts = wet.vertices[wet.faces].reshape(-1, 3)
+    assert (wet_verts[:, 2] <= 1e-2).all(), "wet vertices should be at or below waterline"
 
 
 def test_pipeline_runs_for_box():
