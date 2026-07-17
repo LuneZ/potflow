@@ -60,7 +60,7 @@ class SolverDivergenceError(SolverError):
     code = "E-SLV-DVG"
 
 
-class IOError(PotflowError):
+class PotflowIOError(PotflowError):
     """File reading or writing failed."""
 
     code = "E-IO-001"
@@ -86,7 +86,7 @@ __all__ = [
     "GreensFunctionError",
     "SolverError",
     "SolverDivergenceError",
-    "IOError",
+    "PotflowIOError",
     "PostprocessingError",
     "InternalError",
 ]
