@@ -62,42 +62,6 @@ def airy_wave_potential(
     return phi.astype(np.complex128)
 
 
-def _normal_gradient_of_airy(
-    mesh: Mesh, omega: float, beta_deg: float, gravity: float, depth: float | str,
-) -> np.ndarray:
-    """Return ∂φ_0/∂n at panel centroids (analytical).
-
-    For infinite depth:
-        ∇φ_0 = i g A / ω * exp(k z) * (i k cos β, i k sin β, k) * exp(i k(x cos β + y sin β))
-    """
-    if depth == "infinite":
-        k = omega * omega / gravity
-    else:
-        h = float(depth)
-        # Re-solve dispersion (kept simple — duplicate of airy_wave_potential)
-        k = omega * omega / gravity
-        for _ in range(40):
-            kh = k * h
-            th = np.tanh(kh)
-            f = k * th - omega * omega / gravity
-            df = th + kh / np.cosh(kh) ** 2
-            k -= f / df
-        k = max(k, 1e-12)
-    beta = np.deg2rad(beta_deg)
-    centers = mesh.centers
-    normals = mesh.normals
-    if depth == "infinite":
-        vertical = np.exp(k * centers[:, 2])
-    else:
-        vertical = np.cosh(k * (centers[:, 2] + h)) / np.cosh(k * h)
-    phase = k * (centers[:, 0] * np.cos(beta) + centers[:, 1] * np.sin(beta))
-    amp = 1j * gravity / omega * vertical * np.exp(1j * phase)
-    dphi_dx = amp * 1j * k * np.cos(beta) * (
-        np.cosh(k * (centers[:, 2] + h)) / np.cosh(k * h) if depth != "infinite" else np.exp(k * centers[:, 2])
-    )
-    return np.zeros_like(amp)  # See note below
-
-
 def solve_diffraction(
     S: np.ndarray,
     fac: SolverFactorization,
