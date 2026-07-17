@@ -138,6 +138,7 @@ def influence_matrix(
         field_normals=normals[i_idx],
         source_normals=normals[j_idx],
         params=params,
+        elementwise=True,
     )
     areas_j = mesh.areas[j_idx]
 
@@ -145,8 +146,8 @@ def influence_matrix(
     D_ij = res_ij.dG_dn_field * areas_j
 
     S[i_idx, j_idx] = S_ij
-    S[j_idx, i_idx] = S_ij.T.conj()   # reciprocity of G
+    S[j_idx, i_idx] = S_ij.conj()
     D[i_idx, j_idx] = D_ij
-    D[j_idx, i_idx] = D_ij.T.conj()
+    D[j_idx, i_idx] = D_ij.conj()
 
     return InfluenceMatrices(S=S, D=D, omega=params.omega, N=N)

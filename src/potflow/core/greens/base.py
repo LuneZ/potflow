@@ -69,8 +69,13 @@ class GreenFunctionBase(ABC):
         field_normals: np.ndarray,     # (M, 3)
         source_normals: np.ndarray,   # (N, 3)
         params: GreenParams,
+        elementwise: bool = False,
     ) -> GreensResult:
-        """Evaluate G and its normal derivatives at all (field, source) pairs."""
+        """Evaluate G and its normal derivatives at all (field, source) pairs.
+
+        When ``elementwise=True`` and M == N, only the paired (k, k) entries
+        are computed, avoiding the O(M×N) pairwise matrix.
+        """
         raise NotImplementedError
 
 

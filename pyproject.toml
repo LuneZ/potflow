@@ -51,6 +51,7 @@ all = ["potflow[accelerated,dataframe,vtk,dev]"]
 
 [project.scripts]
 potflow = "potflow.cli.main:main"
+potflow-gui = "potflow.gui.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
